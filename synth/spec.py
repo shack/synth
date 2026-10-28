@@ -380,6 +380,22 @@ class Func(Spec):
     def is_commutative(self):
         return len(self.params) >= 2 and self.is_symmetric_of(self)
 
+    @cached_property
+    def is_idempotent(self):
+        """True iff f(x, ..., x) = x for all x.
+           This uses the total semantics (the precondition is ignored)
+           because programs are verified with it (see `__init__`)."""
+        if len(set(self.in_types)) != 1 or self.out_type != self.in_types[0]:
+            return False
+
+        assert len(self.in_types) > 0
+        x = FreshConst(self.in_types[0])
+        subst = [ (v, x) for v in self.params ]
+        func  = substitute(self.func, *subst)
+        s = Solver()
+        s.add(func != x)
+        return s.check() == unsat
+
 @dataclass(frozen=True)
 class Production:
     """A production rule in a sygus grammar."""
